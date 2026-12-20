@@ -1,0 +1,28 @@
+rules_version = '2';
+// Fiskeappen: bare e-postadresser som finnes i members/ kan lese og skrive.
+// Ingen e-postadresser står i denne fila; medlemslista ligger i databasen og endres bare med service-kontoen.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null && request.auth.token.email != null && request.auth.token.email_verified == true;
+    }
+    function member() {
+      return signedIn() && exists(/databases/$(database)/documents/members/$(request.auth.token.email.lower()));
+    }
+    match /members/{email} {
+      allow read: if signedIn() && (request.auth.token.email.lower() == email || member());
+      allow write: if false;
+    }
+    match /app/{doc} {
+      allow read: if member();
+      allow write: if false;
+    }
+    match /files/{doc} {
+      allow read: if member();
+      allow write: if false;
+    }
+    match /{coll}/{doc=**} {
+      allow read, write: if member() && !(coll in ['members', 'app', 'files']);
+    }
+  }
+}

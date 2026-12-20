@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b3a47">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon.svg">
+<title>Fiskeappen</title>
+<style>
+:root{color-scheme:dark}
+html,body{margin:0;background:#071a21;color:#e6f0f2;font:17px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:420px;margin:0 auto;padding:max(48px,env(safe-area-inset-top)) 20px 28px;display:flex;flex-direction:column;gap:16px;min-height:100vh;box-sizing:border-box}
+h1{font-size:26px;margin:0}
+#msg{color:#9db2b8;min-height:3em}
+button{border:0;border-radius:14px;padding:16px;font:600 18px system-ui,sans-serif;cursor:pointer;background:#ff5a1f;color:#fff}
+button.sec{background:#1d4a63;color:#e6f0f2}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<!--
+  Fiskeappen – innlasting.
+  Denne siden er offentlig, men den inneholder ingen data. Etter Google-innlogging leses selve appen
+  (app/html) og de private datafilene (files/*) fra Firestore. Reglene i ../firestore.rules slipper bare
+  inn e-postadresser som står i members/.
+-->
+<main>
+ <h1>🎣 Fiskeappen</h1>
+ <div id="msg">Starter …</div>
+ <button id="login" hidden>Logg inn med Google</button>
+ <button id="logout" class="sec" hidden>Logg ut</button>
+</main>
+<script>
+(function(){
+const V='10.14.1';
+const CFG={apiKey:"AIzaSyAYFgAAMhJo7RXX6Cn6SEHIpIFrvPAOFgU",authDomain:"forcastingfisinhing.firebaseapp.com",projectId:"forcastingfisinhing",storageBucket:"forcastingfisinhing.firebasestorage.app",messagingSenderId:"135369206550",appId:"1:135369206550:web:69ef628f3f8e9173413e37"};
+// Private filer som ligger i Firestore (files/<navn>) i stedet for i det offentlige repoet.
+const PRIV=['history.json','artinfo.json','trips.json','seasons.json'];
+const EMU=new URLSearchParams(location.search).get('emu'); // kun for testing mot lokal emulator
+const $=id=>document.getElementById(id);
+const say=t=>{$('msg').textContent=t;};
+
+function load(src){return new Promise((ok,bad)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>bad(new Error('Fikk ikke lastet '+src));document.head.appendChild(s);});}
+
+async function start(){
+  const base=EMU?'/sdk/':'https://www.gstatic.com/firebasejs/'+V+'/';
+  await load(base+'firebase-app-compat.js');
+  await Promise.all([load(base+'firebase-auth-compat.js'),load(base+'firebase-firestore-compat.js')]);
+  firebase.initializeApp(CFG);
+  patchNested();
+  const auth=firebase.auth(),db=firebase.firestore();
+  if(EMU){auth.useEmulator('http://'+EMU+':9099');db.useEmulator(EMU,8080);}
+  else{try{await db.enablePersistence({synchronizeTabs:true});}catch(e){/* privat fane e.l. – går fint uten */}}
+  auth.getRedirectResult().catch(e=>say('Innlogging feilet: '+(e.code||e.message)));
+  $('login').onclick=async()=>{
+    const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
+    try{await auth.signInWithPopup(p);}
+    catch(e){if(/popup-blocked|operation-not-supported|popup-closed-by-browser/.test(e.code||''))auth.signInWithRedirect(p);else say('Innlogging feilet: '+(e.code||e.message));}
+  };
+  $('logout').onclick=()=>auth.signOut().then(()=>location.reload());
+  window.__fbTestLogin=t=>auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(t)); // brukes bare av testen mot emulatoren
+  let started=false;
+  auth.onAuthStateChanged(async u=>{
+    if(started)return;
+    if(!u){say('Appen er bare for gjengen. Logg inn med Google-kontoen din.');$('login').hidden=false;$('logout').hidden=true;return;}
+    $('login').hidden=true;say('Sjekker tilgang for '+u.email+' …');
+    let me;
+    try{const s=await db.doc('members/'+u.email.toLowerCase()).get();me=s.exists?s.data():null;}catch(e){me=null;}
+    if(!me){say(u.email+' har ikke tilgang. Be Henrik legge deg til.');$('logout').hidden=false;return;}
+    say('Henter appen …');
+    let html;
+    try{const s=await db.doc('app/html').get();html=s.exists&&s.data().html;}catch(e){say('Fikk ikke hentet appen ('+(e.code||e.message)+'). Prøv igjen når du har nett.');$('logout').hidden=false;return;}
+    if(!html){say('Appen er ikke lastet opp ennå.');$('logout').hidden=false;return;}
+    started=true;boot(db,auth,u,me,html);
+  });
+}
+
+// Firestore tillater ikke lister i lister. En indre liste lagres som {__a:[...]} og pakkes ut igjen ved lesing.
+function patchNested(){
+  const F=firebase.firestore,plain=v=>v&&typeof v==='object'&&Object.getPrototypeOf(v)===Object.prototype;
+  const enc=(v,inArr)=>Array.isArray(v)?(inArr?{__a:v.map(x=>enc(x,true))}:v.map(x=>enc(x,true))):plain(v)?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,enc(x,false)])):v;
+  const dec=v=>Array.isArray(v)?v.map(dec):plain(v)?(Object.keys(v).length===1&&Array.isArray(v.__a)?v.__a.map(dec):Object.fromEntries(Object.entries(v).map(([k,x])=>[k,dec(x)]))):v;
+  const D=F.DocumentSnapshot.prototype,data=D.data;D.data=function(o){const d=data.call(this,o);return d&&dec(d);};
+  const R=F.DocumentReference.prototype,set=R.set,upd=R.update;
+  R.set=function(d,o){return set.call(this,enc(d,false),o);};
+  R.update=function(d,...r){return r.length?upd.call(this,d,...r):upd.call(this,enc(d,false));};
+  const C=F.CollectionReference.prototype,add=C.add;C.add=function(d){return add.call(this,enc(d,false));};
+}
+
+function boot(db,auth,u,me,html){
+  // Fisker-navnet (HC, Mads, Aleks, Mathilde) følger innloggingen første gang.
+  try{if(me.who&&!localStorage.getItem('fk-who'))localStorage.setItem('fk-who',JSON.stringify(me.who));}catch(e){}
+  // Private filer: fetch('history.json') leses fra Firestore i stedet for fra nettsiden.
+  const cache={};
+  const realFetch=window.fetch.bind(window);
+  window.fetch=function(input,init){
+    const url=typeof input==='string'?input:(input&&input.url)||'';
+    const name=url.split('?')[0].split('/').pop();
+    if(PRIV.includes(name)&&!/^https?:/.test(url)){
+      cache[name]=cache[name]||db.doc('files/'+name).get().then(s=>{if(!s.exists)throw 0;const d=s.data();return d.text!=null?d.text:(d.parts||[]).join('');});
+      return cache[name].then(t=>new Response(t,{status:200,headers:{'Content-Type':'application/json'}}),()=>new Response('null',{status:404}));
+    }
+    return realFetch(input,init);
+  };
+  // Samme grensesnitt som Claude-dashbordet brukte: window.claude.use('db') og use('downloads').
+  const downloads={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data],{type:'text/plain;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);}};
+  window.claude={use:async n=>n==='db'?db:n==='downloads'?downloads:null};
+  window.fiskeapp={user:{email:u.email,name:u.displayName},member:me,signOut:()=>auth.signOut().then(()=>location.reload())};
+  document.open();document.write(html);document.close();
+}
+
+start().catch(e=>say('Noe gikk galt: '+e.message));
+})();
+</script>
+</body>
+</html>
