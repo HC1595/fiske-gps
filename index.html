@@ -36,7 +36,7 @@ button,a.btn{display:block;width:100%;border:0;border-radius:14px;padding:18px 1
 #send{background:#ff5a1f;color:#fff;font-size:20px}#sent{font-size:13px;color:var(--mut)}#sent button{display:inline;width:auto;padding:4px 10px;font-size:13px;background:#1d4a63;color:var(--fg);margin-left:6px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#e8f1f3;color:#071a21;padding:12px 18px;border-radius:12px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none}#toast.on{opacity:1}
 #q{width:100%;background:#0f2c36;color:var(--fg);border:1px solid #2a5866;border-radius:12px;padding:14px;font:inherit;font-size:17px}#sres:empty{display:none}#sres button{background:#e8f1f3;color:#071a21}.grid button small{display:block;font-size:11px;font-weight:500;color:#0b3a47}[hidden]{display:none!important}
-.who{display:flex;gap:6px;flex-wrap:wrap}.who button{width:auto;flex:1 0 auto;padding:12px 14px;font-size:16px;background:#1d4a63;color:var(--fg);border-radius:999px}.who button[aria-pressed=true]{background:#ff5a1f;color:#fff}.who .lbl{margin:0}
+.who{display:flex;gap:6px;flex-wrap:wrap}.who button{width:auto;flex:1 0 auto;padding:12px 14px;font-size:16px;background:#1d4a63;color:var(--fg);border-radius:999px}.who button[aria-pressed=true]{background:#ff5a1f;color:#fff}.who .lbl{margin:0}#addrow{display:flex;gap:6px;flex:1 0 100%}#addrow[hidden]{display:none}#newwho{flex:1;background:#0f2c36;color:var(--fg);border:1px solid #2a5866;border-radius:999px;padding:10px 14px;font:inherit}#okwho{width:auto;padding:10px 18px;background:#ff5a1f;color:#fff;border-radius:999px}
 details summary{cursor:pointer;color:var(--mut);padding:6px 0}
 details .grid{margin-top:8px}
 #go[aria-disabled=true]{opacity:.45;pointer-events:none}
@@ -102,7 +102,7 @@ let N=1,MODE=LSg('fg-mode','q');
  if(q.crew){LSs('fg-crew',q.crew.split(',').map(x=>x.split(':')).filter(x=>x[0]));}if(q.who){LSs('fg-me',q.who);LSs('fg-by',q.who);}try{history.replaceState(null,'',location.pathname);}catch{}})();
 let BY=LSg('fg-by',null);const CREW=()=>LSg('fg-crew',[]);const nm=id=>(CREW().find(x=>x[0]===id)||[id,id])[1];
 function renderWho(){const C=CREW();if(!C.length){$('who').innerHTML='<div class="lbl">Åpne Fiske-GPS én gang fra 📍-knappen i dashbordet for å få navnene her. Til da logges fisken på den som er valgt i dashbordet.</div>';return;}
- if(!BY||!C.some(x=>x[0]===BY))BY=LSg('fg-me',C[0][0]);$('who').innerHTML=C.map(([id,n])=>`<button type="button" data-by="${id}" aria-pressed="${id===BY}">${n}</button>`).join('');}
+ if(!BY||!C.some(x=>x[0]===BY))BY=LSg('fg-me',C[0][0]);$('who').innerHTML=C.map(([id,n])=>`<button type="button" data-by="${id}" aria-pressed="${id===BY}">${n}</button>`).join('')+`<button type="button" id="addwho">+ Annen</button><span id="addrow" hidden><input id="newwho" placeholder="Navn" maxlength="24" autocomplete="off"><button type="button" id="okwho">OK</button></span>`;}
 const fold=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/æ/g,'ae').replace(/ø/g,'o').replace(/å/g,'a');
 function renderSp(){const C=LSg('fg-cnt',{});const used=Object.keys(C).sort((a,b)=>C[b]-C[a]);
  const top=[...used,...TOP].filter((x,i,a)=>a.indexOf(x)===i).slice(0,12);
@@ -112,6 +112,8 @@ function renderSp(){const C=LSg('fg-cnt',{});const used=Object.keys(C).sort((a,b
  $('cnt').innerHTML=[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" aria-pressed="${n===N}">${n===2?'2 (dobbel)':n}</button>`).join('');
  document.querySelectorAll('#mode button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.m===MODE)));$('lbl').textContent=MODE==='q'?'Trykk på arten for hver fisk. Tid og GPS lagres, send alt samlet når det passer:':'Trykk på arten, så åpnes loggen og fisken logges med en gang:';const dis=String(MODE==='d'&&!fix);['sp','sp2','sres'].forEach(i=>$(i).setAttribute('aria-disabled',dis));}
 document.addEventListener('click',e=>{const c=e.target.closest('button[data-n]');if(c){N=+c.dataset.n;renderSp();return;}
+ if(e.target.id==='addwho'){$('addrow').hidden=false;$('addwho').hidden=true;$('newwho').focus();return;}
+ if(e.target.id==='okwho'){const n=$('newwho').value.trim();if(n){const C=CREW();if(!C.some(x=>x[0].toLowerCase()===n.toLowerCase()))C.push([n,n]);LSs('fg-crew',C);BY=(C.find(x=>x[0].toLowerCase()===n.toLowerCase())||[n])[0];LSs('fg-by',BY);}renderWho();return;}
  const w=e.target.closest('button[data-by]');if(w){BY=w.dataset.by;LSs('fg-by',BY);renderWho();return;}
  const m=e.target.closest('button[data-m]');if(m){MODE=m.dataset.m;LSs('fg-mode',MODE);renderSp();return;}
  const b=e.target.closest('button[data-sp]');if(!b)return;const sp=b.dataset.sp;
@@ -134,7 +136,7 @@ function openBatch(S){location.href=APP+'#logg&b='+b64(S.items)+'&k='+S.k;}
 $('ql').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(!d)return;const Q=LSg('fg-q',[]);Q.splice(+d.dataset.del,1);LSs('fg-q',Q);renderQ();});
 $('send').addEventListener('click',()=>{const Q=LSg('fg-q',[]);if(!Q.length)return;const S={k:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),items:Q.map(x=>[x.sp,x.la,x.lo,x.acc,x.ts,x.n||1,x.by||null])};LSs('fg-sent',S);LSs('fg-q',[]);renderQ();openBatch(S);});
 $('sent').addEventListener('click',e=>{if(e.target.id==='resend'){const S=LSg('fg-sent',null);if(S)openBatch(S);}});
-$('q').addEventListener('input',renderSp);renderWho();renderSp();renderQ();start();
+$('q').addEventListener('input',renderSp);document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='newwho')$('okwho').click();});renderWho();renderSp();renderQ();start();
 </script>
 </body>
 </html>
