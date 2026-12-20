@@ -7,8 +7,11 @@
 <meta name="theme-color" content="#0b3a47">
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="../icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="../icon.svg">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fiskeappen">
 <title>Fiskeappen</title>
 <style>
 :root{color-scheme:dark}
@@ -18,6 +21,8 @@ h1{font-size:26px;margin:0}
 #msg{color:#9db2b8;min-height:3em}
 button{border:0;border-radius:14px;padding:16px;font:600 18px system-ui,sans-serif;cursor:pointer;background:#ff5a1f;color:#fff}
 button.sec{background:#1d4a63;color:#e6f0f2}
+#inst{background:#e6f0f2;color:#071a21}
+#ios{background:#0c2630;border-radius:14px;padding:14px;font-size:16px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -33,6 +38,8 @@ button.sec{background:#1d4a63;color:#e6f0f2}
  <div id="msg">Starter …</div>
  <button id="login" hidden>Logg inn med Google</button>
  <button id="logout" class="sec" hidden>Logg ut</button>
+ <button id="inst" hidden>📲 Installer appen på telefonen</button>
+ <div id="ios" hidden>📲 <b>Installer på iPhone:</b> trykk på Del-knappen <b>⎋</b> nederst i Safari, og velg <b>Legg til på Hjem-skjerm</b>.</div>
 </main>
 <script>
 (function(){
@@ -111,7 +118,25 @@ function boot(db,auth,u,me,html){
   window.claude={use:async n=>n==='db'?db:n==='downloads'?downloads:null};
   window.fiskeapp={user:{email:u.email,name:u.displayName},member:me,signOut:()=>auth.signOut().then(()=>location.reload())};
   document.open();document.write(html);document.close();
+  setTimeout(()=>{try{window.__fkShowInstall();}catch(e){}},1500);
 }
+
+// ---- Installering (PWA) ----
+let installEvt=null;
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+if('serviceWorker' in navigator&&!EMU)navigator.serviceWorker.register('sw.js').catch(()=>{});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;showInstall();});
+addEventListener('appinstalled',()=>{installEvt=null;document.querySelectorAll('.fk-inst').forEach(b=>b.remove());const b=$('inst');if(b)b.hidden=true;});
+async function doInstall(){if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice;}catch(e){}installEvt=null;document.querySelectorAll('.fk-inst').forEach(b=>b.remove());const b=$('inst');if(b)b.hidden=true;}
+function showInstall(){
+  if(standalone)return;
+  const b=$('inst');
+  if(b){b.hidden=!installEvt;b.onclick=doInstall;return;}
+  // Inne i appen (etter innlogging): liten knapp nederst til høyre.
+  if(installEvt&&!document.querySelector('.fk-inst')){const x=document.createElement('button');x.className='fk-inst';x.textContent='📲 Installer';x.style.cssText='position:fixed;right:12px;bottom:12px;z-index:9999;border:0;border-radius:999px;padding:12px 16px;font:600 16px system-ui,sans-serif;background:#ff5a1f;color:#fff;box-shadow:0 4px 14px #0008';x.onclick=doInstall;document.body.appendChild(x);}
+}
+if(!standalone&&/iPhone|iPad|iPod/.test(navigator.userAgent))$('ios').hidden=false;
+window.__fkShowInstall=showInstall;
 
 start().catch(e=>say('Noe gikk galt: '+e.message));
 })();
