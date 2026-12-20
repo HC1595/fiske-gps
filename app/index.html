@@ -118,6 +118,8 @@ function boot(db,auth,u,me,html){
   window.claude={use:async n=>n==='db'?db:n==='downloads'?downloads:null};
   window.fiskeapp={user:{email:u.email,name:u.displayName},member:me,signOut:()=>auth.signOut().then(()=>location.reload())};
   document.open();document.write(html);document.close();
+  // GPS virker rett i appen, så knappen til den gamle Fiske-GPS-siden trengs ikke her.
+  try{const st=document.createElement('style');st.textContent='#gpslink{display:none!important}';document.head.appendChild(st);}catch(e){}
   setTimeout(()=>{try{window.__fkShowInstall();}catch(e){}},1500);
 }
 
