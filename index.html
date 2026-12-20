@@ -22,7 +22,16 @@ h1{font-size:20px;margin:0}
 #acc{font-size:15px}
 .ok{color:var(--acc)}.warn{color:var(--warn)}.bad{color:var(--bad)}
 button,a.btn{display:block;width:100%;border:0;border-radius:14px;padding:18px 14px;font:600 19px system-ui,sans-serif;text-align:center;text-decoration:none;cursor:pointer}
-#go{background:var(--acc);color:#04201c;font-size:22px;padding:24px 14px}
+#go{font-size:17px;padding:14px}
+.lbl{font-size:15px;color:var(--mut);margin-bottom:-6px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.grid button{background:var(--acc);color:#04201c;padding:16px 4px;font-size:17px;border-radius:12px}
+.grid button.rec{background:#3fd0bf}
+.grid[aria-disabled=true] button{opacity:.4;pointer-events:none}
+.cnt{display:flex;gap:6px}.cnt button{flex:1;padding:10px 0;font-size:16px;background:#1d4a63;color:var(--fg);border-radius:10px}
+.cnt button[aria-pressed=true]{background:#e8f1f3;color:#071a21}
+details summary{cursor:pointer;color:var(--mut);padding:6px 0}
+details .grid{margin-top:8px}
 #go[aria-disabled=true]{opacity:.45;pointer-events:none}
 .sec{background:#1d4a63;color:var(--fg)}
 .row{display:flex;gap:10px}.row>*{flex:1}
@@ -37,12 +46,16 @@ small{color:var(--mut);font-size:13px}
  <div id="pos">–</div>
  <div id="acc"></div>
 </div>
-<a id="go" class="btn" aria-disabled="true" href="#">Logg fisk her</a>
+<div class="lbl">Trykk på arten, så logges fisken med posisjonen:</div>
+<div class="cnt" id="cnt"></div>
+<div class="grid" id="sp"></div>
+<details id="more"><summary>Flere arter</summary><div class="grid" id="sp2"></div></details>
+<a id="go" class="btn sec" aria-disabled="true" href="#">Annen art / bare posisjon</a>
 <div class="row">
  <button id="copy" class="sec" type="button">Kopier</button>
  <button id="again" class="sec" type="button">Ny posisjon</button>
 </div>
-<small>Siden lagrer ingenting. Den leser bare GPS-en på telefonen og sender posisjonen til Logg fangst i dashbordet. Fungerer ikke åpningen, trykk Kopier og lim inn i dashbordet.</small>
+<small>Siden lagrer ingen fangster. Den leser GPS-en på telefonen og sender art og posisjon til Logg fangst i dashbordet, som logger fisken på den som er valgt der. Fungerer ikke åpningen, trykk Kopier og lim inn i dashbordet.</small>
 </main>
 <script>
 const APP='https://claude.ai/artifact/PPx9AmsjmeodQX8obcd1Ca';
@@ -50,17 +63,33 @@ const $=id=>document.getElementById(id);let fix=null,wid=null;
 function show(){if(!fix)return;$('pos').textContent=fix.lat.toFixed(5)+', '+fix.lon.toFixed(5);
  const a=fix.acc;$('acc').innerHTML=`<span class="${a<=25?'ok':a<=100?'warn':'bad'}">±${a} m</span> · ${new Date(fix.ts).toLocaleTimeString('no',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}`;
  $('st').textContent=a<=25?'Posisjon klar':'Posisjon klar, venter på bedre nøyaktighet …';
- $('go').href=APP+'#logg&pos='+fix.lat.toFixed(5)+','+fix.lon.toFixed(5)+','+a+','+fix.ts;$('go').setAttribute('aria-disabled','false');}
+ renderSp();$('go').href=APP+'#logg&pos='+fix.lat.toFixed(5)+','+fix.lon.toFixed(5)+','+a+','+fix.ts;$('go').setAttribute('aria-disabled','false');}
 function start(){if(!navigator.geolocation){$('st').innerHTML='<span class="bad">Denne nettleseren har ikke GPS.</span>';return;}
  if(wid!=null)navigator.geolocation.clearWatch(wid);$('st').textContent='Henter posisjon …';
  wid=navigator.geolocation.watchPosition(p=>{const n={lat:p.coords.latitude,lon:p.coords.longitude,acc:Math.round(p.coords.accuracy),ts:Date.now()};
    if(!fix||n.acc<=fix.acc||Date.now()-fix.ts>20000)fix=n;show();},
   e=>{$('st').innerHTML='<span class="bad">'+(e.code===1?'GPS er ikke tillatt. Tillat posisjon for denne siden i Chrome (hengelåsen i adressefeltet).':'Fant ikke posisjon. Prøv Ny posisjon.')+'</span>';},
   {enableHighAccuracy:true,maximumAge:5000,timeout:30000});}
-$('again').onclick=()=>{fix=null;$('go').setAttribute('aria-disabled','true');start();};
+$('again').onclick=()=>{fix=null;$('go').setAttribute('aria-disabled','true');renderSp();start();};
 $('copy').onclick=async()=>{if(!fix)return;const t=fix.lat.toFixed(5)+', '+fix.lon.toFixed(5);try{await navigator.clipboard.writeText(t);$('copy').textContent='Kopiert ✓';}catch{prompt('Kopier posisjonen:',t);}setTimeout(()=>$('copy').textContent='Kopier',2000);};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')start();});
-start();
+
+const TOP=["Torsk","Sei","Lyr","Hyse","Makrell","Lange","Brosme","Berggylte","Blåstål","Sandflyndre","Knurr","Hvitting"];
+const MORE=["Svarthå","Skrubbe","Rødspette","Piggskate","Lysing","Pigghå","Uer","Kveite","Steinbit","Breiflabb","Rognkjeks","Bergnebb","Grønngylte","Lomre","Hvitskate","Kolmule","Glassvar","Smørflyndre","Sild","Tunge"];
+const LSg=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},LSs=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let N=1;
+function renderSp(){const rec=LSg('fg-rec',[]).filter(x=>!TOP.includes(x)).slice(0,3);
+ const b=(x,c='')=>`<button type="button" class="${c}" data-sp="${x}">${x}</button>`;
+ $('sp').innerHTML=rec.map(x=>b(x,'rec')).join('')+TOP.map(x=>b(x)).join('');$('sp2').innerHTML=MORE.filter(x=>!rec.includes(x)).map(x=>b(x)).join('');
+ $('cnt').innerHTML=[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" aria-pressed="${n===N}">${n===2?'2 (dobbel)':n}</button>`).join('');
+ const dis=String(!fix);$('sp').setAttribute('aria-disabled',dis);$('sp2').setAttribute('aria-disabled',dis);}
+document.addEventListener('click',e=>{const c=e.target.closest('button[data-n]');if(c){N=+c.dataset.n;renderSp();return;}
+ const b=e.target.closest('button[data-sp]');if(!b||!fix)return;const sp=b.dataset.sp;
+ if(!TOP.includes(sp))LSs('fg-rec',[sp,...LSg('fg-rec',[]).filter(x=>x!==sp)].slice(0,6));
+ const k=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+ const url=APP+'#logg&pos='+fix.lat.toFixed(5)+','+fix.lon.toFixed(5)+','+fix.acc+','+Date.now()+'&sp='+encodeURIComponent(sp)+'&n='+N+'&k='+k;
+ N=1;renderSp();location.href=url;});
+renderSp();start();
 </script>
 </body>
 </html>
