@@ -78,7 +78,7 @@ small{color:var(--mut);font-size:13px}
 </main>
 <script src="arter.js"></script>
 <script>
-const APP='https://claude.ai/artifact/PPx9AmsjmeodQX8obcd1Ca';
+const APP='https://claude.ai/artifact/2BLJUUDNFSJzovLYgYvgqE';
 const $=id=>document.getElementById(id);let fix=null,wid=null;
 function show(){if(!fix)return;$('pos').textContent=fix.lat.toFixed(5)+', '+fix.lon.toFixed(5);
  const a=fix.acc;$('acc').innerHTML=`<span class="${a<=25?'ok':a<=100?'warn':'bad'}">±${a} m</span> · ${new Date(fix.ts).toLocaleTimeString('no',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}`;
