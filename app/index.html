@@ -76,7 +76,8 @@ async function start(){
     if(!u){say('Appen er bare for gjengen. Logg inn med Google-kontoen din.');$('login').hidden=false;$('logout').hidden=true;return;}
     $('login').hidden=true;say('Sjekker tilgang for '+u.email+' …');
     let me;
-    try{const s=await db.doc('members/'+u.email.toLowerCase()).get();me=s.exists?s.data():null;}catch(e){me=null;}
+    const em=u.email.toLowerCase(),gk=/@gmail\.com$/.test(em)?em.split('@')[0].replace(/\./g,'')+'@gmail.com':null;
+    for(const k of gk&&gk!==em?[em,gk]:[em]){try{const s=await db.doc('members/'+k).get();if(s.exists){me=s.data();break;}}catch(e){}}
     if(!me){say(u.email+' har ikke tilgang. Be gjengen legge deg til.');$('logout').hidden=false;return;}
     if(new URLSearchParams(location.search).get('koble')==='1'){koble(u);return;}
     say('Henter appen …');

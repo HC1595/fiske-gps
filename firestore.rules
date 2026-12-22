@@ -6,11 +6,23 @@ service cloud.firestore {
     function signedIn() {
       return request.auth != null && request.auth.token.email != null && request.auth.token.email_verified == true;
     }
+    function myEmail() {
+      return request.auth.token.email.lower();
+    }
+    // Gmail ser bort fra punktum i navnet: ola.nordmann@gmail.com = olanordmann@gmail.com.
+    // Gmail-medlemmer lagres uten punktum; andre adresser må stemme nøyaktig.
+    function gmailKey() {
+      return myEmail().split('@')[0].replace('\\.', '') + '@gmail.com';
+    }
+    function isGmail() {
+      return myEmail().matches('.*@gmail[.]com$');
+    }
     function member() {
-      return signedIn() && exists(/databases/$(database)/documents/members/$(request.auth.token.email.lower()));
+      return signedIn() && (exists(/databases/$(database)/documents/members/$(myEmail()))
+        || (isGmail() && exists(/databases/$(database)/documents/members/$(gmailKey()))));
     }
     match /members/{email} {
-      allow read: if signedIn() && (request.auth.token.email.lower() == email || member());
+      allow read: if signedIn() && (myEmail() == email || (isGmail() && gmailKey() == email) || member());
       allow write: if false;
     }
     match /app/{doc} {
