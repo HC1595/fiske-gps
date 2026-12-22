@@ -78,6 +78,7 @@ async function start(){
     let me;
     try{const s=await db.doc('members/'+u.email.toLowerCase()).get();me=s.exists?s.data():null;}catch(e){me=null;}
     if(!me){say(u.email+' har ikke tilgang. Be Henrik legge deg til.');$('logout').hidden=false;return;}
+    if(new URLSearchParams(location.search).get('koble')==='1'){koble(u);return;}
     say('Henter appen …');
     let html;
     try{const s=await db.doc('app/html').get();html=s.exists&&s.data().html;}catch(e){say('Fikk ikke hentet appen ('+(e.code||e.message)+'). Prøv igjen når du har nett.');$('logout').hidden=false;return;}
@@ -96,6 +97,15 @@ function patchNested(){
   R.set=function(d,o){return set.call(this,enc(d,false),o);};
   R.update=function(d,...r){return r.length?upd.call(this,d,...r):upd.call(this,enc(d,false));};
   const C=F.CollectionReference.prototype,add=C.add;C.add=function(d){return add.call(this,enc(d,false));};
+}
+
+// «Koble widgeten»: gir Android-appen innloggingen, så widgeten kan lese værdata som medlem.
+function koble(u){
+  say('Trykk på knappen for å koble widgeten til '+u.email+'.');
+  const b=$('login');b.hidden=false;b.textContent='📲 Koble widgeten';
+  b.onclick=()=>{location.href='intent://koble?rt='+encodeURIComponent(u.refreshToken)+'#Intent;scheme=fiskeappen;package=no.fiskeappen;end';
+    say('Ferdig! Gå tilbake til startskjermen og legg til widgeten.');};
+  const s=$('logout');s.hidden=false;s.textContent='Hopp over';s.onclick=()=>{location.replace(location.pathname+'#idag');location.reload();};
 }
 
 function boot(db,auth,u,me,html){
