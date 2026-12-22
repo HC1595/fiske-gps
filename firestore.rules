@@ -21,8 +21,13 @@ service cloud.firestore {
       allow read: if member();
       allow write: if false;
     }
+    // Hjemskjerm-widgeten: bare vær og tidevann (ingen fangster eller plasser), kan leses uten innlogging. Skrives bare med service-kontoen.
+    match /widget/{doc} {
+      allow read: if true;
+      allow write: if false;
+    }
     match /{coll}/{doc=**} {
-      allow read, write: if member() && !(coll in ['members', 'app', 'files']);
+      allow read, write: if member() && !(coll in ['members', 'app', 'files', 'widget']);
     }
   }
 }
