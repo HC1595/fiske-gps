@@ -77,7 +77,7 @@ async function start(){
     $('login').hidden=true;say('Sjekker tilgang for '+u.email+' …');
     let me;
     try{const s=await db.doc('members/'+u.email.toLowerCase()).get();me=s.exists?s.data():null;}catch(e){me=null;}
-    if(!me){say(u.email+' har ikke tilgang. Be Henrik legge deg til.');$('logout').hidden=false;return;}
+    if(!me){say(u.email+' har ikke tilgang. Be gjengen legge deg til.');$('logout').hidden=false;return;}
     if(new URLSearchParams(location.search).get('koble')==='1'){koble(u);return;}
     say('Henter appen …');
     let html;
@@ -109,7 +109,7 @@ function koble(u){
 }
 
 function boot(db,auth,u,me,html){
-  // Fisker-navnet (HC, Mads, Aleks, Mathilde) følger innloggingen første gang.
+  // Fisker-navnet følger innloggingen første gang.
   try{if(me.who&&!localStorage.getItem('fk-who'))localStorage.setItem('fk-who',JSON.stringify(me.who));}catch(e){}
   // Private filer: fetch('history.json') leses fra Firestore i stedet for fra nettsiden.
   const cache={};

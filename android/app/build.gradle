@@ -15,6 +15,7 @@ android {
             def ks = System.getenv('FISK_KEYSTORE')
             if (ks) {
                 storeFile file(ks)
+                storeType 'pkcs12'
                 storePassword System.getenv('FISK_KEYSTORE_PASS')
                 keyAlias 'fiskeappen'
                 keyPassword System.getenv('FISK_KEYSTORE_PASS')
