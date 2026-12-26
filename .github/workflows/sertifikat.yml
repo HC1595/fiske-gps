@@ -1,0 +1,15 @@
+name: Sjekk sertifikat
+on:
+  push:
+    branches: [sjekk-sertifikat]
+jobs:
+  sjekk:
+    runs-on: ubuntu-latest
+    env:
+      FISK_KEYSTORE_PASS: ${{ secrets.FISK_KEYSTORE_PASS }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install -q cryptography
+          python3 android/keygen.py "$RUNNER_TEMP/x.p12"
+          rm -f "$RUNNER_TEMP/x.p12"
