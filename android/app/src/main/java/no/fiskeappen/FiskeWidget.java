@@ -51,9 +51,7 @@ public class FiskeWidget extends AppWidgetProvider {
                 Math.round(wDp * d), Math.round(hDp * d), d);
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
         v.setImageViewBitmap(R.id.img, bmp);
-        Intent open = Store.linked(c)
-                ? new Intent(Intent.ACTION_VIEW, Uri.parse(Store.APP_URL + "#idag"))
-                : new Intent(c, MainActivity.class);
+        Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse(Store.APP_URL + (Store.linked(c) ? "#idag" : "?koble=1")), c, Launcher.class);
         open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         v.setOnClickPendingIntent(R.id.open, PendingIntent.getActivity(c, 1, open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));

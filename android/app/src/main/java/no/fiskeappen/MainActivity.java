@@ -36,21 +36,18 @@ public class MainActivity extends Activity {
             if (rt != null && rt.length() > 20) {
                 Store.saveToken(this, rt);
                 FiskeWidget.refreshAll(this);
-                show("Widgeten er koblet ✓", "Legg den på startskjermen: hold fingeren på en tom plass → Widgets → Fiskeappen.", true);
+                show("Widgeten er koblet ✓", "Legg den på startskjermen: hold fingeren på en tom plass, velg Widgets og finn Fiskeappen.", true);
                 return;
             }
         }
-        if (Store.linked(this)) {
-            openApp("");
-            finish();
-        } else {
-            show("Fiskeappen", "Trykk på knappen og logg inn med Google, så får widgeten værdata.", false);
-        }
+        openApp(Store.linked(this) ? "" : "?koble=1");
+        finish();
     }
 
     private void openApp(String extra) {
         try {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(Store.APP_URL + extra)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(Store.APP_URL + extra), this, Launcher.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (Exception ignored) { }
     }
 

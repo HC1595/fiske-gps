@@ -105,7 +105,7 @@ function koble(u){
   say('Trykk på knappen for å koble widgeten til '+u.email+'.');
   const b=$('login');b.hidden=false;b.textContent='📲 Koble widgeten';
   b.onclick=()=>{location.href='intent://koble?rt='+encodeURIComponent(u.refreshToken)+'#Intent;scheme=fiskeappen;package=no.fiskeappen;end';
-    say('Ferdig! Gå tilbake til startskjermen og legg til widgeten.');};
+    say('Ferdig! Widgeten er koblet.');setTimeout(()=>{location.replace(location.pathname+'#idag');location.reload();},2500);};
   const s=$('logout');s.hidden=false;s.textContent='Hopp over';s.onclick=()=>{location.replace(location.pathname+'#idag');location.reload();};
 }
 
@@ -136,7 +136,7 @@ function boot(db,auth,u,me,html){
 
 // ---- Installering (PWA) ----
 let installEvt=null;
-const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||document.referrer.startsWith('android-app://');
 if('serviceWorker' in navigator&&!EMU)navigator.serviceWorker.register('sw.js').catch(()=>{});
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;showInstall();});
 addEventListener('appinstalled',()=>{installEvt=null;document.querySelectorAll('.fk-inst').forEach(b=>b.remove());const b=$('inst');if(b)b.hidden=true;});

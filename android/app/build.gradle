@@ -30,3 +30,8 @@ android {
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
+
+dependencies {
+    // Trusted Web Activity: åpner Fiskeappen i fullskjerm med Chrome (Google-innlogging, GPS og uten nett virker som i Chrome).
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+}
