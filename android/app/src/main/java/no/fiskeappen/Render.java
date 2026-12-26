@@ -26,13 +26,13 @@ final class Render {
     private static final TimeZone OSL = TimeZone.getTimeZone("Europe/Oslo");
 
     // Høyden widgeten er tegnet for, i dp. Er widgeten mindre, skaleres alt ned.
-    private static final float DESIGN_H = 318f, DESIGN_W = 340f;
+    private static final float DESIGN_H = 296f, DESIGN_W = 340f;
 
     static Bitmap draw(Context c, JSONObject data, boolean linked, String err, int W, int H, float density) {
         Bitmap b = Bitmap.createBitmap(Math.max(W, 1), Math.max(H, 1), Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(b); // starter helt gjennomsiktig
         float s = density * Math.min(1f, Math.min(H / (DESIGN_H * density), W / (DESIGN_W * density)));
-        float pad = 10 * s, top = 14 * s;
+        float pad = 10 * s, top = 4 * s;
         if (!linked || data == null) {
             Paint p = text(18 * s, WHITE, true, s);
             cv.drawText(!linked ? "Trykk her for å koble" : "Henter værdata …", pad, top + 22 * s, p);
@@ -50,13 +50,13 @@ final class Render {
             JSONArray e = tide.optJSONArray(i);
             if (e != null && e.optLong(0) > now) { next = e; break; }
         }
-        Paint big = text(40 * s, WHITE, true, s);
+        Paint big = text(34 * s, YEL, true, s);
         String clock = next != null ? hm(next.optLong(0)) : "--:--";
         cv.drawText(clock, pad, y + 38 * s, big);
         float cw = big.measureText(clock);
         if (next != null) {
             Paint lab = text(15 * s, MUTE, true, s);
-            cv.drawText(next.optInt(1) == 1 ? "flo" : "fjære", pad + cw + 8 * s, y + 18 * s, lab);
+            cv.drawText(next.optInt(1) == 1 ? "neste flo" : "neste fjære", pad + cw + 8 * s, y + 18 * s, lab);
             cv.drawText(next.optInt(2) + " cm", pad + cw + 8 * s, y + 37 * s, text(15 * s, MUTE, false, s));
         }
         Paint right = text(15 * s, WHITE, true, s);
