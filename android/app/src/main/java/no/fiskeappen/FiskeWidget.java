@@ -46,7 +46,8 @@ public class FiskeWidget extends AppWidgetProvider {
         float d = c.getResources().getDisplayMetrics().density;
         // Stående: bredden er minste bredde, høyden er største høyde.
         int wDp = Math.max(180, o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 320));
-        int hDp = Math.max(110, o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 260));
+        // 36 dp øverst er telefonens klokke og dato.
+        int hDp = Math.max(110, o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 260) - 36);
         Bitmap bmp = Render.draw(c, Store.cached(c), Store.linked(c), Store.lastError(c),
                 Math.round(wDp * d), Math.round(hDp * d), d);
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
