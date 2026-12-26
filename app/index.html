@@ -95,8 +95,16 @@ function patchNested(){
   const dec=v=>Array.isArray(v)?v.map(dec):plain(v)?(Object.keys(v).length===1&&Array.isArray(v.__a)?v.__a.map(dec):Object.fromEntries(Object.entries(v).map(([k,x])=>[k,dec(x)]))):v;
   const D=F.DocumentSnapshot.prototype,data=D.data;D.data=function(o){const d=data.call(this,o);return d&&dec(d);};
   const R=F.DocumentReference.prototype,set=R.set,upd=R.update;
-  R.set=function(d,o){return set.call(this,enc(d,false),o);};
-  R.update=function(d,...r){return r.length?upd.call(this,d,...r):upd.call(this,enc(d,false));};
+  // Uten dekning svarer Firestore først når nettet er tilbake, selv om alt er lagret på telefonen med en gang.
+  // Derfor venter vi bare kort, så appen går videre (lengde-vinduet osv.) også ute i båten.
+  const tell=(ref,t)=>{const e=/^catches\//.test(ref.path)&&$('lstat');if(e)e.textContent=t;};
+  const quick=(ref,p)=>{let late=false;return Promise.race([p.catch(e=>{if(late)tell(ref,'Fangsten ble ikke lagret: '+(e.code||e.message));throw e;}),
+    new Promise(ok=>setTimeout(()=>{late=true;ok();},navigator.onLine?2500:300)).then(()=>{if(!done.has(p))tell(ref,'📴 Uten nett: lagret på telefonen. Sendes av seg selv når du får dekning.');})]);};
+  const done=new WeakSet(),track=(ref,p)=>{p.then(()=>done.add(p),()=>done.add(p));return quick(ref,p);};
+  const del=R.delete;
+  R.set=function(d,o){return track(this,set.call(this,enc(d,false),o));};
+  R.update=function(d,...r){return track(this,r.length?upd.call(this,d,...r):upd.call(this,enc(d,false)));};
+  R.delete=function(){return track(this,del.call(this));};
   const C=F.CollectionReference.prototype,add=C.add;C.add=function(d){return add.call(this,enc(d,false));};
 }
 
