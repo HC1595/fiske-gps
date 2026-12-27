@@ -47,6 +47,8 @@ const V='10.14.1';
 const CFG={apiKey:"AIzaSyAYFgAAMhJo7RXX6Cn6SEHIpIFrvPAOFgU",authDomain:"forcastingfisinhing.firebaseapp.com",projectId:"forcastingfisinhing",storageBucket:"forcastingfisinhing.firebasestorage.app",messagingSenderId:"135369206550",appId:"1:135369206550:web:69ef628f3f8e9173413e37"};
 // Private filer som ligger i Firestore (files/<navn>) i stedet for i det offentlige repoet.
 const PRIV=['history.json','artinfo.json','trips.json','seasons.json'];
+// ?test=1 åpner testversjonen (app/test) i stedet for den vanlige appen. Samme innlogging og samme regler.
+const TEST=new URLSearchParams(location.search).get('test')==='1';
 const EMU=new URLSearchParams(location.search).get('emu'); // kun for testing mot lokal emulator
 const $=id=>document.getElementById(id);
 const say=t=>{$('msg').textContent=t;};
@@ -82,8 +84,8 @@ async function start(){
     if(new URLSearchParams(location.search).get('koble')==='1'){koble(u);return;}
     say('Henter appen …');
     let html;
-    try{const s=await db.doc('app/html').get();html=s.exists&&s.data().html;}catch(e){say('Fikk ikke hentet appen ('+(e.code||e.message)+'). Prøv igjen når du har nett.');$('logout').hidden=false;return;}
-    if(!html){say('Appen er ikke lastet opp ennå.');$('logout').hidden=false;return;}
+    try{const s=await db.doc(TEST?'app/test':'app/html').get();html=s.exists&&s.data().html;}catch(e){say('Fikk ikke hentet appen ('+(e.code||e.message)+'). Prøv igjen når du har nett.');$('logout').hidden=false;return;}
+    if(!html){say(TEST?'Det ligger ingen testversjon ute nå.':'Appen er ikke lastet opp ennå.');$('logout').hidden=false;return;}
     started=true;boot(db,auth,u,me,html);
   });
 }
@@ -137,6 +139,7 @@ function boot(db,auth,u,me,html){
   window.claude={use:async n=>n==='db'?db:n==='downloads'?downloads:null};
   window.fiskeapp={user:{email:u.email,name:u.displayName},member:me,signOut:()=>auth.signOut().then(()=>location.reload())};
   document.open();document.write(html);document.close();
+  if(TEST){const m=document.createElement('div');m.id='fk-test';m.textContent='Testversjon. Fisk du logger her, blir lagret på ordentlig.';m.style.cssText='background:#e0a100;color:#1b1500;font:600 14px system-ui,sans-serif;text-align:center;padding:6px 12px';document.body.prepend(m);}
   // GPS virker rett i appen, så knappen til den gamle Fiske-GPS-siden trengs ikke her.
   try{const st=document.createElement('style');st.textContent='#gpslink{display:none!important}';document.head.appendChild(st);}catch(e){}
   setTimeout(()=>{try{window.__fkShowInstall();}catch(e){}},1500);
